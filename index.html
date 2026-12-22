@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14181d">
+<title>Cinta Santi</title>
+<style>
+:root{--bg:#14181d;--sf:#1f252c;--ln:#38424d;--tx:#f3f1ea;--mu:#a9b3bd;--hot:#ff7043;--mid:#f2b84b;--easy:#5cc2ad;--stop:#d93a32}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--tx);font:17px/1.45 system-ui,Roboto,sans-serif;padding:max(14px,env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:620px;margin:auto;-webkit-tap-highlight-color:transparent}
+h1{font-size:22px;line-height:1.2}h2{font-size:18px;margin:26px 0 8px}
+button,textarea,input{font:inherit;color:inherit}
+button{border:1px solid var(--ln);background:var(--sf);border-radius:10px;min-height:48px;padding:8px 14px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+.pri{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.stop{background:var(--stop);border-color:var(--stop);color:#fff;font-size:24px;min-height:76px;width:100%}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.fix{flex:none!important}
+.mu{color:var(--mu);font-size:15px}
+.msg{border-left:4px solid var(--mid);background:var(--sf);padding:10px 12px;margin:12px 0;border-radius:0 8px 8px 0}
+.err{border-color:var(--stop)}
+.wk{display:flex;width:100%;text-align:left;margin:8px 0;align-items:center;gap:12px;padding:12px}
+.wk>span:first-child{flex:1}.wk small{display:block;color:var(--mu);font-weight:400;font-size:15px}
+textarea{width:100%;min-height:150px;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:12px;font:16px/1.5 ui-monospace,monospace}
+input[type=number]{width:92px;background:var(--sf);border:1px solid var(--ln);border-radius:10px;min-height:48px;padding:0 10px}
+label.op{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:52px;border-bottom:1px solid var(--ln)}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--easy)}
+svg{display:block;width:100%;height:auto}
+.big{font-size:min(27vw,128px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.ctl{background:var(--sf);border-radius:12px;padding:10px;text-align:center}
+.ctl b{display:block;font-size:44px;line-height:1.1;font-variant-numeric:tabular-nums}
+.ctl .row button{font-size:26px;min-height:58px;padding:0}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;margin:12px 0;font-size:14px;color:var(--mu)}
+.stat b{display:block;font-size:22px;color:var(--tx);font-variant-numeric:tabular-nums}
+li{margin:4px 0}ol{padding-left:22px}
+.hist{border-bottom:1px solid var(--ln);padding:10px 0}
+</style>
+</head>
+<body>
+<main id="home">
+  <div class="row"><h1>Cinta Santi</h1><button id="bCon" class="pri fix">Conectar cinta</button></div>
+  <p class="mu" id="link" role="status">Sin conectar</p>
+  <div class="msg err" id="noBt" hidden></div>
+  <div class="msg err" id="note" hidden role="alert"></div>
+  <h2>Entrenos</h2><div id="list"></div>
+  <h2>Cargar un entreno</h2>
+  <p class="mu">Pega aquí el texto que te dé Claude.</p>
+  <textarea id="txt" spellcheck="false" aria-label="Texto del entreno" placeholder="# Series en cuesta&#10;15min 9,5 1% Calentar&#10;8x (1min 12 7% Fuerte + 2min 4 7% Andar)&#10;10min 8,5 1% Soltar"></textarea>
+  <div class="row" style="margin-top:8px"><button id="bPaste">Pegar</button><button id="bSave" class="pri">Guardar entreno</button></div>
+  <h2>Sesiones hechas</h2><div id="hist"></div>
+  <h2>Ajustes</h2>
+  <label class="op">Contar el tiempo al llegar a la velocidad<input type="checkbox" id="oHold"></label>
+  <label class="op">Avisos por voz<input type="checkbox" id="oVoice"></label>
+  <label class="op">Velocidad máxima (km/h)<input type="number" id="oMax" min="4" max="18" step="0.5"></label>
+  <label class="op">Peso para calorías (kg)<input type="number" id="oKg" min="35" max="200" step="0.5"></label>
+  <div class="row" style="margin-top:12px"><button id="bHr">Conectar banda de pulso</button><button id="bDemo">Simulador</button></div>
+</main>
+
+<main id="prev" hidden>
+  <button id="bBack">Volver</button>
+  <h1 id="pName" style="margin-top:16px"></h1><p class="mu" id="pSum"></p>
+  <div id="pChart" style="margin:14px 0"></div><ol id="pSteps"></ol>
+  <div class="msg">Pies en los laterales y pinza de seguridad puesta. La cinta arranca sola tras la cuenta atrás, a un máximo de 3 km/h, y después sube.</div>
+  <button id="bGo" class="pri" style="width:100%;min-height:64px;font-size:20px">Empezar</button>
+  <button id="bDel" style="width:100%;margin-top:10px">Borrar este entreno</button>
+</main>
+
+<main id="run" hidden>
+  <div class="row"><strong id="rStep"></strong><span id="rState" class="mu fix"></span></div>
+  <div class="big" id="rTime">0:00</div>
+  <p id="rNext" style="text-align:center" class="mu"></p>
+  <div id="rChart" style="margin:10px 0"></div>
+  <div class="two">
+    <div class="ctl"><span class="mu">Velocidad real</span><b id="rV">0</b><div class="mu" id="rTv"></div><div class="row" style="margin-top:8px"><button id="vm" aria-label="Bajar 0,5 km/h">−</button><button id="vp" aria-label="Subir 0,5 km/h">+</button></div></div>
+    <div class="ctl"><span class="mu">Inclinación real</span><b id="rI">0</b><div class="mu" id="rTi"></div><div class="row" style="margin-top:8px"><button id="im" aria-label="Bajar 0,5 %">−</button><button id="ip" aria-label="Subir 0,5 %">+</button></div></div>
+  </div>
+  <button id="bKeep" hidden style="width:100%;margin-bottom:10px">Usar este ajuste en las series iguales que quedan</button>
+  <div class="msg err" id="rMsg" role="alert" hidden></div>
+  <button id="bStop" class="stop">PARAR</button>
+  <div class="row" id="pausedRow" hidden><button id="bRes" class="pri" style="min-height:76px;font-size:20px">Reanudar</button><button id="bEnd" style="min-height:76px;font-size:20px">Terminar</button></div>
+  <button id="bSkip" style="width:100%;margin-top:10px">Saltar al siguiente tramo</button>
+  <div class="stat"><div><b id="sT"></b>total</div><div><b id="sD"></b>km</div><div><b id="sH"></b>ppm</div><div><b id="sK"></b>kcal est.</div></div>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id), es=(n,d=1)=>n.toFixed(d).replace(".",","), clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const r1=x=>Math.round(x*10)/10, half=x=>Math.round(x*2)/2;
+const mmss=s=>{s=Math.max(0,Math.ceil(s-1e-6));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),q=String(s%60).padStart(2,"0");return h?`${h}:${String(m).padStart(2,"0")}:${q}`:`${m}:${q}`};
+const VMAX=18,IMAX=10;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem("cinta."+k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem("cinta."+k,JSON.stringify(v));return true}catch(e){return false}};
+
+/* ---------- texto -> entreno ---------- */
+function parseDur(t){let m;
+  if(m=t.match(/^(\d+):(\d\d)$/))return{s:+m[1]*60+ +m[2]};
+  if(m=t.match(/^([\d.]+)(h|min|m|'|s|seg|km)$/i)){const n=+m[1],u=m[2].toLowerCase();
+    if(u==="km")return{m:n*1000}; if(u==="m")return{m:n};
+    return{s:Math.round(n*(u==="h"?3600:u==="min"||u==="'"?60:1))}}
+  return null}
+function parseStep(src){
+  const t=src.replace(/(\d),(\d)/g,"$1.$2").replace(/(\d)\s*(km\/h|kmh)/gi,"$1").replace(/(\d)\s+(min|seg|s|h|km|m|%)(?=\s|$)/g,"$1$2").trim().split(/\s+/).filter(x=>!/^(a|al|@)$/i.test(x));
+  const d=parseDur(t.shift()||""); if(!d)throw Error(`No entiendo la duración en «${src.trim()}»`);
+  const sp=t.shift()||"";let m,v,v2;
+  if(m=sp.match(/^(\d+):(\d\d)\/km$/)){const q=+m[1]*60+ +m[2];if(!q)throw Error(`Ritmo no válido en «${src.trim()}»`);v=v2=r1(3600/q)}
+  else if(m=sp.match(/^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$/)){v=r1(+m[1]);v2=m[2]?r1(+m[2]):v}
+  else throw Error(`Falta la velocidad en «${src.trim()}»`);
+  let i=0; if(t[0]&&/^\d+(\.\d+)?%$/.test(t[0]))i=half(parseFloat(t.shift()));
+  if(t.some(x=>/%$/.test(x)))throw Error(`Inclinación no válida en «${src.trim()}»`);
+  for(const x of[v,v2])if(!(x>=1&&x<=VMAX))throw Error(`La velocidad debe estar entre 1 y ${VMAX} km/h: «${src.trim()}»`);
+  if(i>IMAX)throw Error(`La inclinación máxima es ${IMAX} %: «${src.trim()}»`);
+  if(d.s!==undefined&&(d.s<5||d.s>10800))throw Error(`La duración debe estar entre 5 s y 3 h: «${src.trim()}»`);
+  if(d.m!==undefined&&(d.m<50||d.m>42195))throw Error(`La distancia debe estar entre 50 m y 42 km: «${src.trim()}»`);
+  return{...d,v,v2,i,l:t.join(" ")||""}}
+function parseWorkout(text){
+  let name="Entreno";const steps=[];
+  for(const raw of text.split(/[\n;]/)){const s=raw.trim();if(!s||/^```/.test(s))continue;
+    if(s[0]==="#"){name=s.replace(/^#+\s*/,"").slice(0,60)||name;continue}
+    const m=s.match(/^(\d+)\s*[x×]\s*\((.+)\)$/i);
+    if(m){const n=+m[1];if(n<1||n>60)throw Error("Las repeticiones deben ser entre 1 y 60");
+      const inner=m[2].split("+").map(parseStep);
+      for(let k=0;k<n;k++)for(const q of inner)steps.push({...q,rep:`${k+1}/${n}`})}
+    else steps.push(parseStep(s))}
+  if(!steps.length)throw Error("No hay ningún tramo en el texto");
+  if(steps.length>300)throw Error("Demasiados tramos (máximo 300)");
+  return{name,text:text.trim(),steps}}
+const secs=q=>q.s!==undefined?q.s:q.m/((q.v+q.v2)/2/3.6);
+
+/* ---------- protocolo Domyos (T900C) ---------- */
+const hex=h=>Uint8Array.from(h.match(/../g),x=>parseInt(x,16));
+const seal=a=>{let s=0;for(let k=0;k<a.length-1;k++)s+=a[k];a[a.length-1]=s&255;return a};
+const P={SVC:"49535343-fe7d-4ae5-8fa9-9fafd205e455",WR:"49535343-8841-43f4-a8d4-ecbe34729bb3",NT:"49535343-1e4d-4bd9-ba61-23c647249616",
+  init:["f0c801b9","f0c9b9","f0a393","f0a494","f0a595","f0ab9b","f0c403b7"].map(hex),noop:hex("f0ac9c"),stop:hex("f0c800b8"),
+  s1:hex("f0cb020008ffffffffffffffffffffffffff01000001ffffffffb6"),
+  s2:hex("f0adffff0005ffffffffffffff0000ffffff01ffffff94"),
+  s3:hex("f0cbffffffffffffffffffffffff01001401ffffffffffffffffbd")};
+function speedFrame(v,i){const a=new Uint8Array(23).fill(255);a[0]=0xf0;a[1]=0xad;
+  const s=Math.round(clamp(v,0,VMAX)*10),g=Math.round(half(clamp(i,0,IMAX))*10);a[4]=s>>8;a[5]=s&255;a[13]=g>>8;a[14]=g&255;return seal(a)}
+function displayFrame(d){const a=hex("f0cb030000ff01000002010000000100050101000c01010000010000".slice(0,54));
+  let x=Math.floor(d.t);if(x>5999)x=Math.floor(x/60);a[3]=Math.floor(x/60);a[4]=x%60;
+  const k=Math.round(d.kcal);a[7]=k>>8&255;a[8]=k&255;a[9]=0;a[12]=d.hr||0;a[16]=Math.round(d.i*10)&255;a[20]=Math.round(d.v*10)&255;
+  const m=Math.round(d.km*10);a[23]=m>>8&255;a[24]=m&255;return seal(a)}
+function parseStatus(b){if(b.length!==26||b[0]!==0xf0||(b[1]!==0xbc&&b[1]!==0xdb))return null;
+  const w=b[2]<<8|b[3];return{v:b[7]/10,i:Math.max(0,(w>10000?w-65512:w-1000)/10)}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+class Belt{ // enlace Bluetooth real
+  constructor(on){this.on=on;this.want=null;this.disp={t:0,kcal:0,hr:0,i:0,v:0,km:0};this.up=false;this.dev=null;this.closing=false}
+  async pick(){this.dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:"Domyos"}],optionalServices:[P.SVC]});
+    this.dev.addEventListener("gattserverdisconnected",()=>this.lost());await this.open()}
+  async open(){
+    const g=await this.dev.gatt.connect(),s=await g.getPrimaryService(P.SVC);
+    this.w=await s.getCharacteristic(P.WR);const n=await s.getCharacteristic(P.NT);
+    this.last=null;this.partial=0;this.seen=Date.now();
+    if(this.n&&this.h)this.n.removeEventListener("characteristicvaluechanged",this.h);
+    this.n=n;this.h=e=>{const v=e.target.value;this.rx(new Uint8Array(v.buffer,v.byteOffset,v.byteLength).slice())};
+    n.addEventListener("characteristicvaluechanged",this.h);
+    await n.startNotifications();
+    // Una orden vieja de arrancar o cambiar no sirve tras reconectar; la de parar, sí.
+    if(this.want&&this.want.k!=="stop")this.want=null;
+    for(const f of P.init)await this.tx(f,true);
+    this.up=true;this.gen=(this.gen||0)+1;this.on.link(true);this.loop(this.gen)}
+  lost(){if(!this.up)return;this.up=false;this.gen++;if(this.reply)this.reply();this.on.link(false);if(!this.closing)this.retry()}
+  async retry(){if(this.trying)return;this.trying=true;
+    while(!this.up&&!this.closing){try{await this.open()}catch(e){try{this.dev.gatt.disconnect()}catch(_){}await sleep(1500)}}
+    this.trying=false}
+  rx(b){if(b.length!==20&&this.reply)this.reply();
+    const l=this.last;let f=b;
+    if(l&&l.length===20&&l[0]===0xf0&&((l[1]===0xbc&&b.length===6)||(l[1]===0xdb&&b.length===7))){f=new Uint8Array(20+b.length);f.set(l);f.set(b,20);this.partial=0}
+    this.last=f;
+    if(f.length===20&&f[0]===0xf0&&(f[1]===0xbc||f[1]===0xdb))this.partial=Date.now();
+    const s=parseStatus(f);if(s){this.seen=Date.now();this.on.status(s)}}
+  async tx(a,wait){for(let k=0;k<a.length;k+=20){const end=k+20>=a.length,part=a.slice(k,k+20);
+      let p=null;if(wait&&end)p=new Promise(r=>{const t=setTimeout(r,300);this.reply=()=>{clearTimeout(t);this.reply=null;r()}});
+      await(this.w.writeValueWithResponse?this.w.writeValueWithResponse(part):this.w.writeValue(part));
+      if(p)await p}}
+  async loop(gen){let n=0;
+    while(this.up&&gen===this.gen){const t0=Date.now();
+      try{
+        if(t0-this.seen>5000){this.dev.gatt.disconnect();if(this.up)this.lost();return}
+        if(!(this.partial&&t0-this.partial<600)){
+          const w=this.want;this.want=null;
+          if(w){try{
+            if(w.k==="stop")await this.tx(P.stop,true);
+            else if(w.k==="start"){const f=speedFrame(w.v,w.i);
+              for(const x of[...P.init,f,P.s1,P.s2,P.s3,f]){if(this.want&&this.want.k==="stop")break;await this.tx(x,true)}}
+            else await this.tx(speedFrame(w.v,w.i),true)}
+            catch(e){if(w.k==="stop"&&!this.want)this.want=w;throw e}}
+          if(++n>=6){n=0;await this.tx(displayFrame(this.disp),true)}else await this.tx(P.noop,true)}
+      }catch(e){if(++this.fails>4){this.fails=0;try{this.dev.gatt.disconnect()}catch(_){}if(this.up)this.lost();return}await sleep(80);continue}
+      this.fails=0;await sleep(Math.max(10,200-(Date.now()-t0)))}}
+  start(v,i){this.want={k:"start",v:Math.max(.5,v),i}} set(v,i){if(!(this.want&&this.want.k==="stop"))this.want=this.want&&this.want.k==="start"?{k:"start",v:this.want.v,i}:{k:"set",v,i}} stop(){this.want={k:"stop"}}
+  close(){this.closing=true;try{this.dev.gatt.disconnect()}catch(e){}}
+}
+Belt.prototype.fails=0;
+class Sim{ // cinta simulada
+  constructor(on){this.on=on;this.v=this.i=this.tv=this.ti=0;this.go=false;this.up=true;this.disp={};this.tm=setInterval(()=>{const s=(a,b,d)=>a<b?Math.min(b,a+d):Math.max(b,a-d);
+    this.v=r1(s(this.v,this.go?this.tv:0,.2));this.i=r1(s(this.i,this.ti,.1));this.on.status({v:this.v,i:this.i})},200)}
+  start(v,i){this.go=true;this.tv=v;this.ti=i} set(v,i){this.tv=v;this.ti=i} stop(){this.go=false} close(){clearInterval(this.tm);this.up=false}}
+
+/* ---------- motor del entreno ---------- */
+class Session{
+  constructor(w,opt,out){this.w=w;this.st=w.steps.map(x=>({...x}));this.o=opt;this.out=out;this.k=0;this.ts=0;this.ds=0;this.hold=0;this.state="count";this.cd=5;this.real={v:0,i:0};
+    this.T=0;this.D=0;this.K=0;this.up=0;this.hr=0;this.rows=[];this.acc=0;this.ov=null;this.cmd=null;this.linkUp=true;this.t0=Date.now();this.saidCd=null;this.linkLoss=false}
+  get s(){return this.st[this.k]}
+  frac(){const s=this.s;return s.s!==undefined?this.ts/s.s:this.ds/s.m}
+  target(){const s=this.s;if(this.ov)return this.ov;const f=clamp(this.frac(),0,1);return{v:Math.min(this.o.max,r1(s.v+(s.v2-s.v)*f)),i:s.i}}
+  left(){const s=this.s;return s.s!==undefined?s.s-this.ts:null}
+  send(v,i,first){const t=Date.now();if(first)this.out.start(v,i);else this.out.set(v,i);this.cmd={v,i,at:t,prior:this.real.v,reached:false,re:0}}
+  begin(){this.state="run";const t=this.target(),v=Math.min(3,t.v);this.send(v,t.i,true);this.soft=5;this.zero=0;this.grace=15;this.hold=25}
+  enter(first){this.ts=0;this.ds=0;this.ov=null;this.warned=false;const s=this.s,t=this.target();
+    if(!first){this.hold=this.o.hold&&t.v>this.real.v+.4?25:0;if(this.soft>0){}else this.send(t.v,t.i);this.out.say(`${s.l||"Siguiente"}. ${es(t.v).replace(",0","")} kilómetros por hora${t.i?`, al ${es(t.i).replace(",0","")} por ciento`:""}`)}}
+  pause(why){if(this.state!=="run"&&this.state!=="count")return;this.out.stop();this.state="pause";this.why=why||"";this.out.say(why||"En pausa")}
+  resume(){if(this.state!=="pause"||!this.linkUp)return;this.state="count";this.cd=5;this.saidCd=null;this.why=""}
+  finish(){if(this.state==="done")return;this.out.stop();this.state="done";this.out.end()}
+  skip(){if(this.state!=="run"&&this.state!=="pause")return;if(this.k+1>=this.st.length)return this.finish();this.k++;if(this.state==="run")this.enter();else{this.ts=this.ds=0;this.ov=null}}
+  adj(dv,di){if(this.state!=="run")return;const t=this.target();this.ov={v:clamp(r1(t.v+dv),1,this.o.max),i:clamp(half(t.i+di),0,IMAX)};if(!(this.soft>0))this.send(this.ov.v,this.ov.i)}
+  keep(){if(!this.ov)return;const a=this.s,b={v:a.v,v2:a.v2,i:a.i};for(let j=this.k;j<this.st.length;j++){const q=this.st[j];if(q.v===b.v&&q.v2===b.v2&&q.i===b.i)Object.assign(q,{v:this.ov.v,v2:this.ov.v,i:this.ov.i})}this.ov=null}
+  link(up){this.linkUp=up;if(!up){if(this.state==="count"){this.state="pause";this.why="Se cortó la conexión"}else if(this.state==="run"){this.linkLoss=true;this.out.say("Conexión perdida. Usa los botones de la cinta")}}
+    else if(this.linkLoss){this.relink=Date.now()}}
+  status(r){if(this.stv!==r.v){this.stv=r.v;this.stt=Date.now();this.stn=0}this.stn++;this.real=r;
+    if(this.linkLoss&&this.relink){this.linkLoss=false;this.relink=0;if(this.state==="run"){if(r.v>0){const t=this.target();this.soft=0;this.send(t.v,t.i);this.out.say("Conexión recuperada")}else this.pause("La cinta se paró")}}}
+  sync(dt){ // ¿orden perdida, o alguien ha tocado la consola?
+    const c=this.cmd,v=this.real.v,t=Date.now();if(!c||this.soft>0)return;
+    if(Math.abs(v-c.v)<.15){c.reached=true;return}
+    const mid=!c.reached&&(v-c.prior)*(c.v-v)>0;if(t-c.at<2500||t-this.stt<(mid?4000:2000)||this.stn<8||v===0)return;
+    if(!c.reached&&Math.abs(v-c.prior)<.15){if(c.re<2){const re=c.re+1;this.send(c.v,c.i);this.cmd.re=re}else this.out.warn("La cinta no hace caso a la velocidad pedida. Ajústala en su consola.");return}
+    this.ov={v:clamp(v,1,this.o.max),i:this.target().i};c.v=v;c.reached=true;this.hold=0}
+  tick(dt){
+    if(this.state==="count"){this.cd-=dt;const n=Math.ceil(this.cd);if(n>0&&n!==this.saidCd){this.saidCd=n;this.out.say(String(n))}if(this.cd<=0)this.begin();return}
+    if(this.state!=="run"||this.linkLoss)return;
+    const v=this.real.v,i=this.real.i;
+    this.T+=dt;const d=v/3.6*dt;this.D+=d;this.up+=d*i/100;
+    const mpm=v*1000/60,g=i/100,vo=v<.1?3.5:3.5+(v>7?.2*mpm+.9*mpm*g:.1*mpm+1.8*mpm*g);this.K+=vo*this.o.kg/1000*5*dt/60;
+    this.acc+=dt;if(this.acc>=1){this.acc%=1;const c=this.target();this.rows.push([Date.now(),v,i,this.hr||0,this.k,Math.round(this.D*10)/10,c.v,c.i,Math.round(this.up*10)/10])}
+    if(this.grace>0)this.grace-=dt;
+    this.zero=v===0&&!(this.grace>0)?this.zero+dt:0;if(this.zero>3)return this.pause("La cinta se ha parado");
+    if(this.soft>0){if(v>0)this.soft-=dt;else if(!(this.grace>0))return this.pause("La cinta no arranca. Mira la llave de seguridad.");if(this.soft<=0){const t=this.target();this.send(t.v,t.i)}}
+    this.sync(dt);
+    if(this.hold>0){this.hold-=dt;if(this.o.hold&&(this.soft>0||v<this.target().v-.3))return;if(!this.o.hold&&v===0)return;this.hold=0}
+    this.ts+=dt;this.ds+=d;const s=this.s;
+    if(s.v!==s.v2&&!this.ov&&!(this.soft>0)){const t=this.target();if(Math.abs(t.v-this.cmd.v)>.05&&Date.now()-this.cmd.at>3000)this.send(t.v,t.i)}
+    const left=s.s!==undefined?s.s-this.ts:(s.m-this.ds)/Math.max(.3,v/3.6),nx=this.st[this.k+1];
+    if(left<=5.2&&!this.warned){this.warned=true;this.out.say(nx?(nx.v>this.target().v?"Prepárate":"Cinco segundos"):"En cinco segundos se para la cinta")}
+    if(this.frac()>=1){if(!nx)return this.finish();const ex=s.s!==undefined?this.ts-s.s:0;this.k++;this.enter();if(!this.hold)this.ts=Math.min(ex,1)}}
+}
+
+/* ---------- interfaz ---------- */
+const TEST=`# Prueba segura (haz esta primero)
+40s 2 0% Muy lento
+40s 4 0% Andar
+40s 4 2% Andar con cuesta
+30s 2 0% Terminar`;
+const HILL=`# Cuestas 8 x 1 min al 7 %
+15min 9,5 1% Calentar
+8x (1min 12 7% Fuerte + 2min 4 7% Andar)
+10min 8,5 1% Soltar`;
+let opt={hold:true,voice:true,max:18,kg:80,...load("opt",{})},wks=load("wks",null)||[TEST,HILL],hist=load("hist",[]);
+let belt=null,ses=null,cur=null,curI=-1,hrNow=0,hrAt=0,wake=null,lastTick=0,ac=null,lastSave=0;
+const show=id=>{for(const x of["home","prev","run"])$(x).hidden=x!==id;scrollTo(0,0)};
+const note=t=>{$("note").hidden=!t;$("note").textContent=t||""};
+const col=v=>v>=11?"var(--hot)":v>=7?"var(--mid)":"var(--easy)";
+function chart(steps,pos){const W=600,H=130,tot=steps.reduce((a,s)=>a+secs(s),0),top=Math.max(12,...steps.map(s=>Math.max(s.v,s.v2)));let x=0,o="",done=0;
+  steps.forEach((s,j)=>{const w=secs(s)/tot*W,y=v=>H-22-v/top*(H-34);const g=Math.max(.8,w-1.2);
+    o+=`<path d="M${x} ${H-22}V${y(s.v)}L${x+g} ${y(s.v2)}V${H-22}Z" fill="${col(Math.max(s.v,s.v2))}" opacity="${pos&&j<pos.k?.35:1}"/><rect x="${x}" y="${H-16}" width="${g}" height="${s.i/10*14+.8}" fill="var(--mu)"/>`;
+    if(pos&&j===pos.k)done=x+w*clamp(pos.f,0,1);x+=w});
+  if(pos)o+=`<rect x="${done-1.5}" y="0" width="3" height="${H}" fill="var(--tx)"/>`;
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Perfil del entreno: arriba la velocidad, abajo la inclinación">${o}</svg>`}
+const desc=s=>`${s.s!==undefined?mmss(s.s):s.m>=1000?es(s.m/1000)+" km":s.m+" m"} a ${es(s.v)}${s.v2!==s.v?"–"+es(s.v2):""} km/h, ${es(s.i)} %`;
+function home(){show("home");const L=$("list");L.textContent="";
+  wks.forEach((t,j)=>{let w;try{w=parseWorkout(t)}catch(e){return}const b=document.createElement("button");b.className="wk";
+    const a=document.createElement("span");a.textContent=w.name;const m=document.createElement("small");m.textContent=mmss(w.steps.reduce((q,s)=>q+secs(s),0))+" · "+w.steps.length+" tramos";a.append(m);
+    const c=document.createElement("span");c.style.width="110px";c.innerHTML=chart(w.steps);b.append(a,c);b.onclick=()=>preview(w,j);L.append(b)});
+  const h=$("hist");h.textContent=hist.length?"":"Aquí aparecerán tus sesiones para descargarlas.";
+  hist.forEach(x=>{const d=document.createElement("div");d.className="hist";const p=document.createElement("p");p.textContent=`${new Date(x.t0).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} · ${x.name}${x.sim?" (simulador)":""} · ${es(x.D/1000,2)} km · ${mmss(x.T)}`;
+    const r=document.createElement("div");r.className="row";r.style.marginTop="8px";
+    for(const[k,f]of[["Para Strava (TCX)",()=>dl(tcx(x),x,"tcx","application/vnd.garmin.tcx+xml")],["Para Claude (CSV)",()=>dl(csv(x),x,"csv","text/csv")]]){const b=document.createElement("button");b.textContent=k;b.onclick=f;r.append(b)}
+    d.append(p,r);h.append(d)});
+  $("oHold").checked=opt.hold;$("oVoice").checked=opt.voice;$("oMax").value=opt.max;$("oKg").value=opt.kg}
+function preview(w,j){cur=w;curI=j;$("pName").textContent=w.name;const T=w.steps.reduce((q,s)=>q+secs(s),0),D=w.steps.reduce((q,s)=>q+secs(s)*(s.v+s.v2)/7.2,0);
+  $("pSum").textContent=`${mmss(T)} · ${es(D/1000)} km previstos`;$("pChart").innerHTML=chart(w.steps);const o=$("pSteps");o.textContent="";
+  w.steps.forEach(s=>{const l=document.createElement("li");l.textContent=`${s.l?s.l+": ":""}${desc(s)}`;o.append(l)});
+  const over=w.steps.some(s=>Math.max(s.v,s.v2)>opt.max);if(over)$("pSum").textContent+=` · Algún tramo se limitará a ${es(opt.max)} km/h`;
+  $("bGo").textContent=belt&&belt.up?(belt instanceof Sim?"Empezar en el simulador":"Empezar"):"Conectar y empezar";$("bDel").hidden=j<0;show("prev")}
+function say(t){if(!opt.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="es-ES";u.rate=1.1;speechSynthesis.speak(u)}catch(e){}}
+function beep(){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.18)}catch(e){}}
+const on={status:r=>{if(ses)ses.status(r);else if(belt)$("link").textContent=`${belt instanceof Sim?"Simulador":"Cinta conectada"} · ${es(r.v)} km/h · ${es(r.i)} %`},
+  link:u=>{if(ses)ses.link(u);$("link").textContent=u?"Cinta conectada":"Conexión perdida, reintentando…";$("bCon").textContent=u?"Desconectar":"Cancelar"}};
+async function connect(){note("");
+  if(!navigator.bluetooth){note("Este navegador no deja usar el Bluetooth. Abre la página en Chrome para Android, desde una dirección https.");return false}
+  const b=new Belt(on);belt=b;$("bCon").disabled=true;$("link").textContent="Buscando la cinta…";
+  try{await b.pick();return true}catch(e){b.close();if(belt===b)belt=null;$("link").textContent="Sin conectar";$("bCon").textContent="Conectar cinta";
+    if(!b.dev&&e.name==="NotFoundError")note("No se eligió ninguna cinta. Si no salía «Domyos», cierra Kinomap y E-Connected del todo y vuelve a intentarlo.");
+    else note("No se pudo conectar: "+e.message+". Cierra Kinomap, apaga y enciende la cinta y prueba otra vez.");return false}
+  finally{$("bCon").disabled=false}}
+function drop(){if(belt)belt.close();belt=null;$("link").textContent="Sin conectar";$("bCon").textContent="Conectar cinta"}
+async function lock(){try{wake=await navigator.wakeLock.request("screen")}catch(e){}}
+function go(){beep();ses=new Session(cur,{...opt},{start:(v,i)=>{beep();belt.start(v,i)},set:(v,i)=>{belt.set(v,i)},stop:()=>belt.stop(),say,warn:t=>{$("rMsg").hidden=false;$("rMsg").textContent=t},end:done});
+  ses.sim=belt instanceof Sim;$("rMsg").hidden=true;show("run");lock();lastTick=Date.now();paint()}
+const snap=s=>({name:s.w.name,t0:s.rows.length?s.rows[0][0]:s.t0,T:s.T,D:s.D,K:s.K,up:s.up,sim:s.sim,rows:s.rows,labels:s.st.map(q=>(q.l||"Tramo")+(q.rep?" "+q.rep:""))});
+function keepHist(x){hist=[x,...hist].slice(0,12);while(hist.length&&!save("hist",hist)){if(hist.length===1)break;hist.pop()}try{localStorage.removeItem("cinta.live")}catch(e){}}
+function done(){const s=ses;ses=null;if(wake){wake.release().catch(()=>{});wake=null}
+  if(s.rows.length>10){keepHist(snap(s));say("Entreno terminado")}home();note("")}
+function paint(){const s=ses;if(!s)return;const q=s.s,t=s.target(),nx=s.st[s.k+1],L=s.left();
+  $("rStep").textContent=(q.l||"Tramo")+(q.rep?" "+q.rep:"");
+  $("rState").textContent=s.linkLoss?"Sin conexión":{count:"Preparado",run:s.hold>0?"Cogiendo velocidad":`Tramo ${s.k+1} de ${s.st.length}`,pause:"En pausa"}[s.state]||"";
+  $("rTime").textContent=s.state==="count"?Math.max(1,Math.ceil(s.cd)):L!==null?mmss(L):Math.max(0,Math.round(q.m-s.ds))+" m";
+  $("rNext").textContent=s.state==="count"?"La cinta va a arrancar. Pies en los laterales.":nx?`Después: ${nx.l?nx.l+", ":""}${desc(nx)}`:"Último tramo";
+  $("rChart").innerHTML=chart(s.st,{k:s.k,f:s.frac()});
+  $("rV").textContent=s.linkLoss?"–":es(s.real.v);$("rI").textContent=s.linkLoss?"–":es(s.real.i);$("rTv").textContent=`objetivo ${es(t.v)} km/h`;$("rTi").textContent=`objetivo ${es(t.i)} %`;
+  $("bKeep").hidden=!(s.ov&&s.st.slice(s.k+1).some(z=>z.v===q.v&&z.v2===q.v2&&z.i===q.i));
+  const p=s.state==="pause";$("bStop").hidden=p;$("pausedRow").hidden=!p;$("bRes").disabled=!s.linkUp;
+  for(const b of["vm","vp","im","ip"])$(b).disabled=s.state!=="run"||s.linkLoss;
+  if(s.linkLoss){$("rMsg").hidden=false;$("rMsg").textContent="Se ha perdido la conexión y la cinta sigue en marcha. Contrólala con sus botones; estoy reintentando."}
+  else if(p&&s.why){$("rMsg").hidden=false;$("rMsg").textContent=s.why}else if(/conexión|cinta se|no arranca/.test($("rMsg").textContent))$("rMsg").hidden=true;
+  $("sT").textContent=mmss(Math.floor(s.T));$("sD").textContent=es(s.D/1000,2);$("sH").textContent=s.hr||"–";$("sK").textContent=Math.round(s.K)}
+setInterval(()=>{const n=Date.now();let dt=Math.min(600,(n-lastTick)/1000);lastTick=n;if(!ses)return;ses.hr=n-hrAt<6000?hrNow:0;
+  while(dt>0&&ses){const q=Math.min(.25,dt);ses.tick(q);dt-=q}
+  if(!ses)return;if(belt)belt.disp={t:ses.T,kcal:ses.K,hr:ses.hr,i:ses.real.i,v:ses.real.v,km:ses.D/1000};
+  if(n-lastSave>15000&&ses.rows.length>10){lastSave=n;save("live",snap(ses))}paint()},200);
+
+/* ---------- pulso ---------- */
+async function hr(){note("");if(!navigator.bluetooth)return note("Este navegador no deja usar el Bluetooth.");
+  try{const d=await navigator.bluetooth.requestDevice({filters:[{services:["heart_rate"]}]});
+    const open=async()=>{const c=await(await(await d.gatt.connect()).getPrimaryService("heart_rate")).getCharacteristic("heart_rate_measurement");
+      c.addEventListener("characteristicvaluechanged",e=>{const v=e.target.value;hrNow=v.getUint8(0)&1?v.getUint16(1,true):v.getUint8(1);hrAt=Date.now();$("bHr").textContent=`Pulso: ${hrNow} ppm`});await c.startNotifications()};
+    d.addEventListener("gattserverdisconnected",async()=>{for(let k=0;k<40;k++){await sleep(3000);try{await open();return}catch(e){}}$("bHr").textContent="Conectar banda de pulso"});
+    await open();$("bHr").textContent="Banda conectada"}catch(e){if(e.name!=="NotFoundError")note("No se pudo conectar la banda: "+e.message)}}
+
+/* ---------- exportar ---------- */
+const xe=s=>s.replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
+function tcx(x){const iso=t=>new Date(t).toISOString();let laps="",i=0;const R=x.rows;
+  while(i<R.length){let j=i;while(j<R.length&&R[j][4]===R[i][4])j++;const g=R.slice(i,j),d0=i?R[i-1][5]:0,h=g.map(r=>r[3]).filter(Boolean);
+    laps+=`<Lap StartTime="${iso(g[0][0])}"><TotalTimeSeconds>${g.length}</TotalTimeSeconds><DistanceMeters>${(g.at(-1)[5]-d0).toFixed(1)}</DistanceMeters><Calories>${Math.round(x.K*g.length/R.length)}</Calories>${h.length?`<AverageHeartRateBpm><Value>${Math.round(h.reduce((a,b)=>a+b)/h.length)}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${Math.max(...h)}</Value></MaximumHeartRateBpm>`:""}<Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>`+
+    g.map(r=>`<Trackpoint><Time>${iso(r[0])}</Time><AltitudeMeters>${r[8]}</AltitudeMeters><DistanceMeters>${r[5]}</DistanceMeters>${r[3]?`<HeartRateBpm><Value>${r[3]}</Value></HeartRateBpm>`:""}<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Speed>${(r[1]/3.6).toFixed(3)}</Speed></TPX></Extensions></Trackpoint>`).join("")+`</Track></Lap>`;i=j}
+  return`<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Running"><Id>${iso(x.t0)}</Id>${laps}<Notes>${xe(x.name)} (cinta)</Notes></Activity></Activities></TrainingCenterDatabase>`}
+const csv=x=>"hora,velocidad_real_kmh,inclinacion_real_pct,pulso,tramo,nombre_tramo,distancia_m,velocidad_objetivo,inclinacion_objetivo,desnivel_m\n"+x.rows.map(r=>[new Date(r[0]).toISOString(),r[1],r[2],r[3]||"",r[4]+1,'"'+(x.labels[r[4]]||"").replace(/"/g,"'")+'"',r[5],r[6],r[7],r[8]].join(",")).join("\n");
+function dl(t,x,ext,mime){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:mime}));const d=new Date(x.t0),z=n=>String(n).padStart(2,"0");a.download=`cinta-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.${ext}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+
+/* ---------- botones ---------- */
+$("bCon").onclick=()=>belt?drop():connect();
+$("bDemo").onclick=()=>{drop();belt=new Sim(on);$("bCon").textContent="Desconectar";note("Simulador activo: puedes probar cualquier entreno sin mover la cinta.");scrollTo(0,0)};
+$("bHr").onclick=hr;$("bBack").onclick=home;
+$("bPaste").onclick=async()=>{try{$("txt").value=await navigator.clipboard.readText()}catch(e){$("txt").focus();note("No puedo leer el portapapeles. Mantén pulsado el cuadro y elige Pegar.")}};
+$("bSave").onclick=()=>{try{const w=parseWorkout($("txt").value);wks=[w.text,...wks.filter(t=>t!==w.text)];if(!save("wks",wks))note("El navegador no deja guardar; el entreno se perderá al cerrar.");$("txt").value="";preview(w,0)}catch(e){note(e.message);$("note").scrollIntoView({block:"center"})}};
+$("bDel").onclick=()=>{if(confirm("¿Borrar este entreno?")){wks.splice(curI,1);save("wks",wks);home()}};
+$("bGo").onclick=async()=>{try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(e){}if(!belt||!belt.up){if(belt)return;$("bGo").disabled=true;const ok=await connect();$("bGo").disabled=false;if(!ok){const t=$("note").textContent;home();note(t);return}preview(cur,curI);return}go()};
+$("bStop").onclick=()=>ses&&ses.pause();$("bRes").onclick=()=>ses&&ses.resume();$("bEnd").onclick=()=>ses&&ses.finish();$("bSkip").onclick=()=>ses&&ses.skip();
+$("vm").onclick=()=>ses.adj(-.5,0);$("vp").onclick=()=>ses.adj(.5,0);$("im").onclick=()=>ses.adj(0,-.5);$("ip").onclick=()=>ses.adj(0,.5);$("bKeep").onclick=()=>ses.keep();
+$("oHold").onchange=e=>{opt.hold=e.target.checked;save("opt",opt)};$("oVoice").onchange=e=>{opt.voice=e.target.checked;save("opt",opt)};
+$("oMax").onchange=e=>{opt.max=clamp(+e.target.value||18,4,18);e.target.value=opt.max;save("opt",opt)};$("oKg").onchange=e=>{opt.kg=clamp(+e.target.value||80,35,200);e.target.value=opt.kg;save("opt",opt)};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ses)lock()});
+addEventListener("beforeunload",e=>{if(ses){e.preventDefault();e.returnValue=""}});
+{const live=load("live",null);if(live&&live.rows&&live.rows.length>10){keepHist(live)}}
+if(!navigator.bluetooth){$("noBt").hidden=false;$("noBt").textContent=isSecureContext?"Este navegador no puede usar el Bluetooth. Ábrelo en Chrome para Android. Aquí solo funciona el simulador.":"Abierto así, como archivo suelto, Chrome no permite el Bluetooth. Hace falta abrirlo desde una dirección https. Aquí solo funciona el simulador."}
+home();
+function fromHash(){if(ses||!location.hash.startsWith("#w="))return;try{const w=parseWorkout(decodeURIComponent(location.hash.slice(3)));history.replaceState(null,"",location.pathname);if(!wks.includes(w.text)){wks=[w.text,...wks];save("wks",wks)}preview(w,wks.indexOf(w.text))}catch(e){note("El enlace trae un entreno que no entiendo: "+e.message)}}
+fromHash();addEventListener("hashchange",fromHash);
+</script>
+</body>
+</html>
